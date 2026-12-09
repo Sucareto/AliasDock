@@ -1,0 +1,5 @@
+# 统一 LF：CRLF 的脚本在容器内无法执行
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.webp binary

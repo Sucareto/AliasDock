@@ -1,0 +1,44 @@
+# AliasDock：docker compose up -d，然后打开 http://127.0.0.1:3000
+# 变量可在同目录的 .env 里覆盖（见 .env.example）；从源码构建见 compose.build.yaml
+name: aliasdock
+
+services:
+  manager:
+    image: ghcr.io/sucareto/aliasdock-manager:${ALIASDOCK_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      # 面板只为本机访问设计；改成对外地址时，访问控制、HTTPS 和限流需自行负责
+      - "${BIND:-127.0.0.1}:${PANEL_PORT:-3000}:8080"
+    environment:
+      ALIASDOCK_VERSION: "${ALIASDOCK_VERSION:-latest}"
+      # hub 复用 manager 镜像；浏览器镜像默认与 manager 同版本
+      ALIASDOCK_IMAGE: "ghcr.io/sucareto/aliasdock-manager:${ALIASDOCK_VERSION:-latest}"
+      BROWSER_IMAGE: "${BROWSER_IMAGE:-}"
+      PANEL_PASSWORD: "${PANEL_PASSWORD:-}"
+      DEFAULT_TZ: "${DEFAULT_TZ:-}"
+      DEFAULT_LANG: "${DEFAULT_LANG:-}"
+      DEFAULT_PLATFORM: "${DEFAULT_PLATFORM:-}"
+      DEFAULT_BRAND: "${DEFAULT_BRAND:-}"
+      DEFAULT_DNS: "${DEFAULT_DNS:-}"
+      BROWSER_MEM_LIMIT: "${BROWSER_MEM_LIMIT:-}"
+      SINGBOX_IMAGE: "${SINGBOX_IMAGE:-}"
+      XRAY_IMAGE: "${XRAY_IMAGE:-}"
+    volumes:
+      # Rootless Docker 或其他路径时设置 DOCKER_SOCK
+      - "${DOCKER_SOCK:-/var/run/docker.sock}:/var/run/docker.sock"
+      - aliasdock-state:/state
+      - aliasdock-notes:/hubdata
+    networks: [egress]
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}
+
+networks:
+  egress:
+    name: aliasdock-egress
+
+volumes:
+  aliasdock-state:
+    name: aliasdock-state
+  aliasdock-notes:
+    name: aliasdock-notes

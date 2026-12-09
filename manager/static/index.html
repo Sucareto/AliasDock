@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AliasDock</title>
+<link rel="stylesheet" href="/app.css">
+<script>try { const t = localStorage.getItem("aliasdock-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* 忽略 */ }</script>
+<style>
+  .card { position: relative; padding: 14px 16px; gap: 8px; }
+  .card h2 .sp { margin-left: auto; }
+  .card h2 .title { cursor: text; border-radius: 6px; padding: 0 4px; margin: 0 -4px; min-width: 0; overflow-wrap: anywhere; }
+  .card h2 .title:hover { background: var(--bg); }
+  .card h2 .title input { font: inherit; width: 100%; color: inherit; background: var(--bg); border: 1px solid var(--accent);
+    border-radius: 6px; padding: 0 6px; outline: 0; }
+  .card h2 .icon-btn { margin: -6px -8px -6px 0; }
+  .remark { min-height: 22px; color: var(--text); cursor: text; text-align: left; align-self: stretch; border-radius: 6px; padding: 1px 6px; margin: -2px -6px 0; }
+  .remark:hover { background: var(--bg); }
+  .remark.empty { color: var(--muted); font-style: italic; }
+  .remark input { width: 100%; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--accent);
+    border-radius: 6px; padding: 2px 6px; outline: 0; }
+  .menu { position: absolute; z-index: 20; background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: var(--shadow-hi); padding: 4px; min-width: 150px; }
+  .menu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 7px 12px; border-radius: 6px; }
+  .menu button:hover { background: var(--bg); }
+  .menu button.danger { color: var(--bad); }
+  .tag { display: inline-block; font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--bg);
+    border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+  .tag.ok { color: var(--ok); border-color: currentColor; } .tag.warn { color: var(--warn); border-color: currentColor; }
+  .tag.bad { color: var(--bad); border-color: currentColor; }
+  dialog { border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--surface); color: var(--text);
+    width: min(980px, 96vw); max-height: 92vh; box-shadow: var(--shadow-hi); }
+  dialog.narrow { width: min(560px, 96vw); }
+  dialog::backdrop { background: rgba(0,0,0,.45); }
+  .dlg { display: flex; flex-direction: column; max-height: 92vh; }
+  .dlg > header { padding: 14px 20px; border-bottom: 1px solid var(--line); font-weight: 600; font-size: 16px; display: flex; gap: 8px; align-items: center; }
+  .dlg > .body { padding: 16px 20px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .dlg > footer { padding: 12px 20px; border-top: 1px solid var(--line); display: flex; gap: 8px; align-items: center; }
+  .dlg > footer .sp, .dlg > header .sp { flex: 1; }
+  textarea.paste { width: 100%; min-height: 160px; font: 12.5px/1.5 ui-monospace, Menlo, Consolas, monospace; padding: 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: inherit; resize: vertical; }
+  .form { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; align-items: center; }
+  .form label { color: var(--muted); }
+  .form input, .form select, .row-input, select.inline { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 5px 8px; width: 100%; }
+  .form .pair { display: flex; gap: 8px; } .form .pair > * { flex: 1; }
+  .form input[type=checkbox] { width: auto; margin-right: 6px; }
+  table.rows { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.rows th { text-align: left; color: var(--muted); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--surface); }
+  table.rows td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.rows tr.off td { opacity: .55; }
+  .err { color: var(--bad); font-size: 13px; }
+  .jobbar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 10px; padding: 8px 12px; margin-bottom: 16px; font-size: 13px; }
+  .joblog { max-height: 220px; overflow: auto; background: var(--bg); border-radius: 8px; padding: 8px 10px; margin: -8px 0 16px;
+    font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; }
+  .spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 8px 16px; border-radius: 8px; z-index: 50; font-size: 13px; }
+  header.top .btn { white-space: nowrap; }
+  .tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 9px; overflow: hidden; flex: none; }
+  .tabs button { border: 0; background: var(--surface); padding: 6px 14px; color: var(--muted); }
+  .tabs button.on { background: var(--accent); color: var(--on-accent); }
+  table.list { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; font-size: 13px; }
+  table.list th { text-align: left; color: var(--muted); font-weight: 500; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  table.list td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  table.list tr:last-child td { border-bottom: 0; }
+  table.list .title { cursor: text; font-weight: 600; border-radius: 6px; padding: 0 4px; margin: 0 -4px; display: inline-block; min-width: 40px; }
+  table.list .title:hover { background: var(--bg); }
+  table.list .title input { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; padding: 0 6px; outline: 0; }
+  .wrapx { overflow-x: auto; }
+  .opt-list { display: flex; flex-direction: column; gap: 6px; max-height: 50vh; overflow: auto; }
+  .opt { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .opt:hover { border-color: var(--muted); }
+  .opt.sel { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .opt input { margin-top: 3px; }
+  .opt .grow { flex: 1; min-width: 0; }
+  .confirm { border: 1px solid var(--warn); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .confirm .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ptools { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .ptools select.inline { width: auto; }
+  .pprog { display: inline-flex; gap: 8px; align-items: center; font-size: 13px; }
+  .pprog progress { width: 140px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); padding: 5px 12px; color: var(--muted); }
+  .seg button.on { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  table.list .dot { display: inline-block; vertical-align: middle; margin-right: 6px; }
+  table.list tr.sel td { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  /* ---------- 浏览器卡片 ---------- */
+  .card .kv { gap: 4px 12px; font-size: 13px; }
+  .card .kv dt { font-size: 12px; padding-top: 1px; }
+  .card .actions { gap: 6px; padding-top: 4px; }
+  .card .actions .btn { padding: 4px 11px; }
+  .line { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; min-width: 0; }
+  .line .clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mini { border: 0; background: none; color: var(--muted); padding: 0 4px; border-radius: 6px; font-size: 13px; line-height: 20px; }
+  .mini:hover { background: var(--surface-2); color: var(--text); }
+  .mini:disabled { opacity: .5; cursor: default; }
+  .warn { color: var(--warn); } .bad { color: var(--bad); }
+  .small { font-size: 12px; }
+  header.top .cnt:empty { display: none; }
+  header.top .cnt { font-variant-numeric: tabular-nums; }
+  /* ---------- 自适应 ---------- */
+  @media (max-width: 1200px) { .c-lg { display: none; } }
+  @media (max-width: 1240px) { .c-md { display: none; } }
+  @media (max-width: 760px) {
+    .c-sm, #b-layout { display: none; }
+    header.top h1, header.top .lbl { display: none; }
+    .grid { grid-template-columns: 1fr; gap: 12px; }
+    .form { grid-template-columns: 1fr; gap: 4px; }
+    .form label:not(:first-child) { margin-top: 6px; }
+    .dlg > header, .dlg > .body, .dlg > footer { padding-left: 14px; padding-right: 14px; }
+    dialog, dialog.narrow { width: 100vw; max-width: 100vw; max-height: 100dvh; border-radius: 12px 12px 0 0; margin: auto 0 0; }
+    .ptools .sp { display: none; }
+    .ptools .btn.primary { margin-left: auto; }
+    #summary { font-size: 12px; }
+    header.top { gap: 8px 6px; }
+    header.top .btn { padding: 5px 9px; }
+    header.top .icon-btn { width: 30px; }
+    /* 表格改为逐行堆叠 */
+    table.list, table.list tbody, table.list thead { display: block; }
+    table.list tr { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+    table.list tbody tr:last-child { border-bottom: 0; }
+    table.list td, table.list th { display: block; border: 0; padding: 0; }
+    table.list thead th:not(:first-child) { display: none; }
+    table.list thead th:first-child { display: flex; gap: 6px; align-items: center; white-space: nowrap; }
+    table.list thead th:first-child::after { content: "全选"; font-weight: 400; }
+    table.list td:nth-child(2) { flex: 1 1 calc(100% - 40px); }
+    table.list td:last-child { flex-basis: 100%; }
+  }
+  table.list td.nw .line { flex-wrap: nowrap; }
+  table.list .title { white-space: nowrap; }
+  #bm-rows td { padding: 4px 6px; vertical-align: middle; }
+  #bm-rows .drag { white-space: nowrap; }
+  #bm-rows .icon-btn { padding: 2px 6px; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1 title="分身坞">AliasDock</h1>
+  <div class="tabs"><button id="tab-b" class="on">浏览器</button><button id="tab-p">代理</button></div>
+  <label class="search">🔍<input id="q" type="search" placeholder="按名字 / 备注 / 代理 / 出口筛选" autocomplete="off"></label>
+  <span class="sp"></span>
+  <a class="btn" href="/n/shared" target="_blank" rel="noopener" id="shared" title="共享记事板（所有浏览器都能打开）">📝<span class="lbl"> 共享记事</span> <span class="cnt"></span></a>
+  <button class="btn" id="bm" title="共享书签：所有浏览器书签栏上的同一个文件夹">🔖<span class="lbl"> 共享书签</span> <span class="cnt"></span></button>
+  <button class="icon-btn" id="theme" title="主题"></button>
+  <button class="icon-btn" id="settings" title="设置">⚙</button>
+</header>
+<main>
+  <div class="jobbar" id="no-image" hidden>
+    <span>⚠ 浏览器镜像还没有下载。首次新建浏览器时会自动下载（约 1.5 GB，需要几分钟）；也可以现在就下载。</span>
+    <span class="sp" style="flex:1"></span><button class="btn" id="image-now">现在下载</button>
+  </div>
+  <div id="job"></div>
+  <div class="toolbar"><span id="summary" class="muted"></span></div>
+  <section id="view-b">
+    <div class="ptools">
+      <div class="seg" id="b-layout" title="排列方式"><button id="b-cards" class="on">卡片</button><button id="b-list">列表</button></div>
+      <select class="inline" id="b-filter" title="筛选">
+        <option value="all">全部</option><option value="running">运行中</option><option value="stopped">已停止</option>
+        <option value="problem" title="未运行、未绑定或出口不可用">有异常</option><option value="mismatch">时区不一致</option>
+        <option value="shared">共用代理</option><option value="direct">直连</option><option value="unbound">未绑定代理</option>
+      </select>
+      <select class="inline" id="b-sort" title="排序">
+        <option value="added">按添加顺序</option><option value="name">按名字</option><option value="region">按出口地区</option>
+        <option value="proxy">按代理</option><option value="state">按状态</option>
+      </select>
+      <span class="sp" style="flex:1"></span>
+      <button class="btn primary" id="new-b">＋ 新建浏览器</button>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="wrapx" id="blist-wrap" hidden><table class="list"><thead><tr>
+      <th>状态</th><th>名字 / 备注</th><th>代理</th><th>出口</th><th>时区 · 语言</th><th class="c-md">指纹</th><th style="width:1%"></th>
+    </tr></thead><tbody id="blist"></tbody></table></div>
+    <p class="empty" id="empty-b" hidden>还没有浏览器。点“新建浏览器”，或到“代理”页添加代理时勾选“新建浏览器”。</p>
+    <p class="empty" id="b-none" hidden>没有符合筛选条件的浏览器。</p>
+  </section>
+  <section id="view-p" hidden>
+    <div class="ptools">
+      <select class="inline" id="p-filter" title="筛选">
+        <option value="all">全部</option><option value="ok">可用</option><option value="bad">不可用</option>
+        <option value="unchecked">未检测</option><option value="idle">空闲</option><option value="bound">已绑定</option>
+        <option value="shared">多个浏览器共用</option>
+      </select>
+      <select class="inline" id="p-sort" title="排序">
+        <option value="added">按添加顺序</option><option value="name">按名字</option><option value="region">按地区</option>
+        <option value="latency">按延迟</option><option value="checked">按检测时间</option>
+      </select>
+      <span class="muted" id="p-selinfo"></span>
+      <button class="btn" id="p-check-sel">检测全部</button>
+      <button class="btn" id="p-del-sel" style="color:var(--bad)" hidden>删除选中</button>
+      <button class="btn" id="p-clear" hidden>取消选择</button>
+      <span class="sp" style="flex:1"></span>
+      <span class="pprog" id="p-progress"></span>
+      <button class="btn primary" id="add">＋ 添加代理</button>
+    </div>
+    <div class="wrapx"><table class="list"><thead><tr>
+      <th style="width:1%"><input type="checkbox" id="p-all" title="全选（当前筛选结果）"></th>
+      <th>名字 / 备注</th><th class="c-sm">协议 · 地址</th><th class="c-lg">内核 · DNS</th><th>可用性</th><th class="c-sm">出口 IP</th><th>地区 · 时区</th><th>绑定的浏览器</th><th style="width:1%"></th>
+    </tr></thead><tbody id="plist"></tbody></table></div>
+    <p class="empty" id="p-none" hidden>没有符合筛选条件的代理。</p>
+    <p class="empty" id="empty-p" hidden>代理池为空。点“添加代理”，粘贴分享链接、订阅内容、socks/http 代理或导出的 JSON。</p>
+  </section>
+</main>
+
+<!-- 添加代理 -->
+<dialog id="dlg-add"><form class="dlg" method="dialog">
+  <header>添加代理<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body" id="add-step1">
+    <div class="muted" style="font-size:13px">
+      每行一个，可混合粘贴：分享链接 <span class="mono">vless:// vmess:// trojan:// ss:// hy2:// tuic:// anytls://</span>、
+      整段 base64 订阅内容、<span class="mono">socks5h://用户:密码@主机:端口</span>、<span class="mono">http(s)://…</span>、
+      <span class="mono">主机:端口:用户:密码</span>（socks/http 行尾 <span class="mono"># 备注</span> 可写备注），或代理工具导出的 JSON。
+      会自动去重：相同的跳过，同一账号参数变了的更新（名字和绑定保留）。
+    </div>
+    <textarea class="paste" id="add-text" placeholder="粘贴到这里…" spellcheck="false"></textarea>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label class="btn">选择文件…<input type="file" id="add-file" accept=".json,.txt,application/json,text/plain" hidden multiple></label>
+    </div>
+  </div>
+  <div class="body" id="add-step2" hidden>
+    <div id="add-errors"></div>
+    <div class="wrapx"><table class="rows"><thead><tr><th style="width:28px"></th><th>代理</th><th>检测结果</th><th style="width:150px">名字</th><th style="width:170px">备注</th>
+      <th style="width:80px" title="同时新建一个浏览器并绑定这个代理">新建浏览器</th></tr></thead>
+      <tbody id="add-rows"></tbody></table></div>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <label><input type="checkbox" id="add-allb"> 为全部新代理新建浏览器</label>
+      <span class="muted">新浏览器伪装系统</span>
+      <select class="inline" id="add-platform" style="width:auto">
+        <option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option>
+      </select>
+      <select class="inline" id="add-brand" style="width:auto"><option>Chrome</option><option>Edge</option><option>Opera</option><option>Vivaldi</option></select>
+    </div>
+  </div>
+  <footer>
+    <span id="add-msg" class="muted"></span><span class="sp"></span>
+    <button type="button" class="btn" id="add-back" hidden>返回修改</button>
+    <button type="button" class="btn primary" id="add-go">检测</button>
+  </footer>
+</form></dialog>
+
+<!-- 绑定：给浏览器选代理 / 给代理选浏览器 -->
+<dialog id="dlg-bind" class="narrow"><form class="dlg" method="dialog">
+  <header><span id="bind-title"></span><span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <input class="row-input" id="bind-q" placeholder="筛选…" autocomplete="off">
+    <div class="opt-list" id="bind-list"></div>
+    <div id="bind-confirm"></div>
+    <div class="err" id="bind-err"></div>
+  </div>
+  <footer><span class="muted" id="bind-hint" style="font-size:12px"></span><span class="sp"></span>
+    <button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="bind-go">绑定</button></footer>
+</form></dialog>
+
+<!-- 新建浏览器 -->
+<dialog id="dlg-new" class="narrow"><form class="dlg" method="dialog">
+  <header>新建浏览器<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <div class="form">
+      <label>名字</label><input id="n-name" maxlength="40">
+      <label>代理</label><select id="n-proxy"></select>
+      <label>伪装系统</label><select id="n-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select>
+      <label>浏览器品牌</label><select id="n-brand"><option>Chrome</option><option>Edge</option><option>Opera</option><option>Vivaldi</option></select>
+      <label>屏幕分辨率</label><div class="pair"><select id="n-screen"></select><input id="n-screen-custom" placeholder="宽x高，如 1920x1080" hidden></div>
+      <label>备注</label><input id="n-note" maxlength="200" placeholder="用途、账号…">
+    </div>
+    <div class="muted" style="font-size:12px">时区和语言按代理出口自动设置（未检测过的代理会先检测一次）。指纹种子随机生成，之后不变。
+      分辨率默认按种子从常见规格中选一个并锁定，网站看到的屏幕尺寸固定；在不同大小的窗口里查看时等比缩放显示。</div>
+    <div class="err" id="n-err"></div>
+  </div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="n-go">新建</button></footer>
+</form></dialog>
+
+<!-- 编辑浏览器 -->
+<dialog id="dlg-editb" class="narrow"><form class="dlg" method="dialog">
+  <header>编辑浏览器 <span class="mono" id="eb-title"></span><span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <div class="form">
+      <label>名字</label><input id="eb-name" maxlength="40">
+      <label>备注</label><input id="eb-note" maxlength="200" placeholder="用途、账号、到期时间…">
+      <label>时区</label><input id="eb-tz" list="tz-list">
+      <label>语言</label><input id="eb-lang" placeholder="如 en-US">
+      <label>伪装系统</label><select id="eb-platform"><option value="windows">Windows</option><option value="macos">macOS</option><option value="linux">Linux</option></select>
+      <label>浏览器品牌</label><select id="eb-brand"><option>Chrome</option><option>Edge</option><option>Opera</option><option>Vivaldi</option></select>
+      <label>屏幕分辨率</label><div class="pair"><select id="eb-screen"></select><input id="eb-screen-custom" placeholder="宽x高，如 1920x1080" hidden></div>
+    </div>
+    <div class="muted" style="font-size:12px">名字和备注随时可改，不重启；改时区、语言、系统、品牌或分辨率会重启该浏览器，登录状态保留。
+      锁定分辨率后网站看到的屏幕尺寸固定；查看窗口大小不同时等比缩放显示（网页桌面侧边栏的“本地缩放”可改为 1:1）。换代理请用“换代理”按钮。</div>
+    <div class="err" id="eb-err"></div>
+  </div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="eb-save">保存</button></footer>
+</form></dialog>
+
+<!-- 编辑代理 -->
+<dialog id="dlg-editp" class="narrow"><form class="dlg" method="dialog">
+  <header>编辑代理 <span class="mono" id="ep-title"></span><span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <div class="form">
+      <label>名字</label><input id="ep-name" maxlength="40">
+      <label>备注</label><input id="ep-note" maxlength="200">
+      <label>当前</label><div class="mono" id="ep-cur"></div>
+      <label>替换连接信息</label><textarea class="paste" id="ep-link" style="min-height:70px" placeholder="留空不改。粘贴一条新的分享链接或 socks/http 代理（含密码）" spellcheck="false"></textarea>
+      <label>内核</label><select id="ep-engine"></select>
+      <label>DNS 解析</label><select id="ep-dns"><option value="">默认</option><option value="tunnel">经代理隧道 DoH（推荐）</option><option value="proxy">交给代理远端解析</option></select>
+      <label></label><label style="color:inherit"><input type="checkbox" id="ep-verify" checked> 修改连接信息、内核或 DNS 时，保存前先检测</label>
+    </div>
+    <div class="muted" style="font-size:12px">“经代理隧道”先经代理向 1.1.1.1 查询再连接，网站看到的 DNS 与出口一致；少数只接受域名的代理商选“远端解析”。
+      修改后只重建绑定浏览器的代理容器，浏览器不重启；出口地区若变化会提示修正时区。</div>
+    <div class="err" id="ep-err"></div>
+  </div>
+  <footer><button type="button" class="btn" id="ep-copy">复制分享链接</button><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="ep-save">保存</button></footer>
+</form></dialog>
+
+<!-- 删除浏览器 -->
+<dialog id="dlg-del" class="narrow"><form class="dlg" method="dialog">
+  <header>删除浏览器 <span class="mono" id="del-name"></span></header>
+  <div class="body">
+    <div>将停止并移除该浏览器及其代理容器。绑定的代理仍留在代理池中，可以再绑给别的浏览器。</div>
+    <label><input type="checkbox" id="del-purge"> 同时删除浏览器数据（登录状态、Cookie 等，<b>不可恢复</b>）</label>
+    <div class="muted" style="font-size:12px">不勾选时，浏览器数据仍留在 Docker 卷 <span class="mono" id="del-vol"></span> 中，从删除前的备份恢复即可找回。记事板和两步验证码始终保留在备份里。</div>
+  </div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn" id="del-go" style="color:var(--bad)">删除</button></footer>
+</form></dialog>
+
+<!-- 备份 -->
+<dialog id="dlg-backup" class="narrow"><form class="dlg" method="dialog">
+  <header>下载备份<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <div>备份包含代理池（含密码）、浏览器配置、共享书签、全部记事板和两步验证码。</div>
+    <label><input type="checkbox" id="bk-data"> 同时备份各浏览器的数据（登录状态、Cookie、标签页等）</label>
+    <div class="muted" style="font-size:12px">浏览器数据每个可能有几十到几百 MB，打包需要一些时间。备份文件含明文密码，请妥善保管。迁移到新主机：在新主机启动后，用“从备份恢复”上传该文件。</div>
+  </div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="bk-go">下载</button></footer>
+</form></dialog>
+
+<!-- 恢复 -->
+<dialog id="dlg-restore" class="narrow"><form class="dlg" method="dialog">
+  <header>从备份恢复<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <input type="file" id="rs-file" accept=".gz,.tgz,application/gzip">
+    <div class="err">恢复会<b>替换</b>当前的全部代理、浏览器和记事板；备份里带有数据的浏览器，其现有数据也会被覆盖。</div>
+    <div class="muted" id="rs-progress"></div>
+  </div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="rs-go">上传并恢复</button></footer>
+</form></dialog>
+
+<!-- 修改密码 -->
+<dialog id="dlg-pass" class="narrow"><form class="dlg" method="dialog">
+  <header>修改面板密码<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body"><div class="form">
+    <label>原密码</label><input type="password" id="pw-old" autocomplete="current-password">
+    <label>新密码</label><input type="password" id="pw-new" autocomplete="new-password" placeholder="至少 8 位">
+    <label>再输一次</label><input type="password" id="pw-new2" autocomplete="new-password">
+  </div><div class="muted" style="font-size:12px">修改后其他已登录的浏览器需要重新登录。</div><div class="err" id="pw-err"></div></div>
+  <footer><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="pw-go">保存</button></footer>
+</form></dialog>
+
+<!-- 共享书签 -->
+<dialog id="dlg-bm"><form class="dlg" method="dialog">
+  <header>共享书签<span class="sp"></span><button class="icon-btn" value="cancel" title="关闭">✕</button></header>
+  <div class="body">
+    <div class="muted" style="font-size:13px">所有浏览器的书签栏上会出现一个只读文件夹，内容相同；保存后几秒内生效，无需重启浏览器。
+      各浏览器自己的书签不受影响。删除全部条目则文件夹消失。</div>
+    <div class="form" style="grid-template-columns:110px 1fr"><label>文件夹名</label><input id="bm-folder" maxlength="40"></div>
+    <div class="wrapx"><table class="rows"><thead><tr><th style="width:70px"></th><th style="width:28%">名字</th><th>网址</th><th style="width:20%">子文件夹</th><th style="width:30px"></th></tr></thead>
+      <tbody id="bm-rows"></tbody></table></div>
+    <div style="display:flex;gap:8px"><button type="button" class="btn" id="bm-add">＋ 添加一行</button><button type="button" class="btn" id="bm-bulk">批量粘贴…</button></div>
+    <div id="bm-pastebox" hidden><div style="display:flex;flex-direction:column;gap:6px">
+      <div class="muted" style="font-size:12px">每行一条：<span class="mono">网址</span>、<span class="mono">名字 网址</span> 或 <span class="mono">名字 | 网址 | 子文件夹</span></div>
+      <textarea class="paste" id="bm-paste" style="min-height:100px" spellcheck="false"></textarea>
+      <div><button type="button" class="btn" id="bm-paste-go">加入列表</button></div>
+    </div></div>
+    <div class="err" id="bm-err"></div>
+  </div>
+  <footer><span class="muted" id="bm-msg"></span><span class="sp"></span><button class="btn" value="cancel">取消</button><button type="button" class="btn primary" id="bm-save">保存并同步</button></footer>
+</form></dialog>
+<datalist id="bm-folders"></datalist>
+
+<datalist id="tz-list"></datalist>
+<script src="/panel.js"></script>
+</body>
+</html>

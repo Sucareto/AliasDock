@@ -1,0 +1,11 @@
+# 从源码构建：docker compose -f compose.yaml -f compose.build.yaml up -d --build
+# 浏览器镜像由 manager 在首次需要时本机构建；改动 docker/browser/ 后在面板 ⚙ → 更新浏览器镜像
+services:
+  manager:
+    image: aliasdock-manager:local
+    build:
+      context: .
+      dockerfile: docker/manager/Dockerfile
+    environment:
+      ALIASDOCK_IMAGE: aliasdock-manager:local
+      BROWSER_IMAGE: aliasdock-browser:local

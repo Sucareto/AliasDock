@@ -1,0 +1,7 @@
+*
+!tools/*.py
+!hub/*.py
+!hub/static
+!manager/*.py
+!manager/static
+!docker/browser

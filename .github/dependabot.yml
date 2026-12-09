@@ -1,0 +1,9 @@
+# sing-box / Xray 升级须同步修改 tools/engines.py（CI 会检查）；linuxserver/chromium 升级后须实际构建测试
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: {interval: weekly}
+  - package-ecosystem: docker
+    directories: [/docker/manager, /docker/browser]
+    schedule: {interval: weekly}

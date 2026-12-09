@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>记事板</title>
+<link rel="stylesheet" href="/app.css">
+<script>try { const t = localStorage.getItem("aliasdock-theme"); if (t) document.documentElement.dataset.theme = t; } catch { /* 忽略 */ }</script>
+</head>
+<body>
+<header class="top">
+  <h1 id="board-title">记事板</h1>
+  <label class="search">🔍<input id="q" type="search" placeholder="搜索记事" autocomplete="off"></label>
+  <span class="sp"></span>
+  <span id="sync" class="muted" style="font-size:12px"></span>
+  <button class="icon-btn" id="theme" title="主题"></button>
+</header>
+<main>
+  <section class="totp" id="totp">
+    <div class="totp-head">
+      <p class="section-label">两步验证</p><span class="sp"></span>
+      <button type="button" class="btn" id="totp-add">＋ 添加验证码</button>
+    </div>
+    <div class="totp-grid" id="totp-list"></div>
+  </section>
+  <form class="composer c-default" id="composer" autocomplete="off">
+    <input class="title" name="title" placeholder="标题">
+    <textarea name="text" rows="1" placeholder="记一条…（以 [ ] 开头的行会变成可勾选的清单）"></textarea>
+    <div class="bar">
+      <button type="button" class="icon-btn" data-act="pin" title="置顶">📌</button>
+      <button type="button" class="icon-btn" data-act="color" title="背景颜色">🎨</button>
+      <span class="sp"></span>
+      <span class="hint">Ctrl+Enter 保存</span>
+      <button type="button" class="btn" data-act="close">完成</button>
+    </div>
+  </form>
+  <div id="pinned-wrap" hidden><p class="section-label">已置顶</p><div class="masonry" id="pinned"></div></div>
+  <div id="others-wrap"><p class="section-label" id="others-label" hidden>其他</p><div class="masonry" id="others"></div></div>
+  <p class="empty" id="empty" hidden>还没有记事。点上方输入框开始记录。</p>
+</main>
+<div class="backdrop" id="totp-dlg" hidden>
+  <form class="editor dialog" id="totp-form" autocomplete="off">
+    <h3 id="totp-dlg-title">添加两步验证码</h3>
+    <div class="dlg-body" id="totp-add-body">
+      <label class="fld">粘贴 <span class="mono">otpauth://</span> 链接（可多行，一行一个）
+        <textarea name="text" rows="3" class="mono" placeholder="otpauth://totp/GitHub:alice?secret=…&amp;issuer=GitHub"></textarea></label>
+      <p class="hint" style="padding:0">网站显示二维码时，一般也提供“无法扫描？手动输入密钥”的选项。也可以只填下面的密钥：</p>
+      <div class="row2">
+        <label class="fld">网站 / 发行方<input name="issuer" placeholder="如 GitHub"></label>
+        <label class="fld">账号<input name="label" placeholder="如 alice@example.com"></label>
+      </div>
+      <label class="fld">密钥（Base32）<input name="secret" class="mono" placeholder="如 JBSW Y3DP EHPK 3PXP" spellcheck="false"></label>
+      <details><summary class="muted">高级：位数、周期、算法（一般不用改）</summary>
+        <div class="row3">
+          <label class="fld">位数<select name="digits"><option>6</option><option>7</option><option>8</option></select></label>
+          <label class="fld">周期（秒）<input name="period" value="30" inputmode="numeric"></label>
+          <label class="fld">算法<select name="algo"><option>SHA1</option><option>SHA256</option><option>SHA512</option></select></label>
+        </div>
+      </details>
+    </div>
+    <div class="dlg-body" id="totp-edit-body" hidden>
+      <div class="row2">
+        <label class="fld">网站 / 发行方<input name="e_issuer"></label>
+        <label class="fld">账号<input name="e_label"></label>
+      </div>
+      <div id="totp-secret" hidden>
+        <label class="fld">密钥<input name="e_secret" class="mono" readonly></label>
+        <label class="fld">otpauth 链接（可导入其他验证器）<input name="e_uri" class="mono" readonly></label>
+      </div>
+      <button type="button" class="btn" id="totp-reveal" style="align-self:flex-start">显示密钥</button>
+    </div>
+    <p class="err" id="totp-err"></p>
+    <div class="bar">
+      <button type="button" class="btn danger" id="totp-del" hidden>删除</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" data-act="cancel">取消</button>
+      <button type="submit" class="btn primary">保存</button>
+    </div>
+  </form>
+</div>
+<script src="/notes.js"></script>
+</body>
+</html>
