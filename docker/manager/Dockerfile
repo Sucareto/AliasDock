@@ -1,5 +1,5 @@
 # AliasDock manager（hub 也复用本镜像）。sing-box / Xray 仅用于检测代理，版本须与 tools/engines.py 一致
-FROM ghcr.io/sagernet/sing-box:v1.14.8 AS singbox
+FROM ghcr.io/sagernet/sing-box:v1.14.11 AS singbox
 FROM ghcr.io/xtls/xray-core:26.11.9 AS xray
 
 FROM python:3.15-alpine
